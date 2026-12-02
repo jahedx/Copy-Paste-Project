@@ -1,0 +1,372 @@
+<Window x:Class="ClipBridge.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ClipBridge — Browser Remote Clipboard"
+        Width="980"
+        Height="680"
+        MinWidth="820"
+        MinHeight="560"
+        Background="#0F172A"
+        Foreground="#E2E8F0"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="ClipBridge" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC" />
+                        <Border x:Name="StatusBadge" Background="#1E3A8A" CornerRadius="12" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="StatusBadgeText" Text="Ready" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="Sync text &amp; files between your Local PC and locked-down browser remote desktops (Chrome, Edge, VDI, Guacamole, noVNC)"
+                               FontSize="12" Foreground="#94A3B8" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="PasteToRemoteButton"
+                            Style="{StaticResource PrimaryButton}"
+                            Content="Paste to Remote (2s)"
+                            Click="PasteToRemoteButton_Click"
+                            Margin="0,0,8,0" />
+                    <Button x:Name="SnipOcrButton"
+                            Style="{StaticResource SecondaryButton}"
+                            Content="Snip Screen OCR"
+                            Click="SnipOcrButton_Click"
+                            Margin="0,0,8,0" />
+                    <Button x:Name="StopTypingButton"
+                            Style="{StaticResource DangerButton}"
+                            Content="Stop"
+                            IsEnabled="False"
+                            Click="StopTypingButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tabs -->
+        <TabControl Grid.Row="1" Background="#0F172A" BorderBrush="#334155" BorderThickness="0">
+            <TabControl.Resources>
+                <Style TargetType="TabItem">
+                    <Setter Property="Foreground" Value="#CBD5E1" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Padding" Value="14,8" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="TabItem">
+                                <Border x:Name="Bd" Background="#1E293B" BorderBrush="#334155" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" Padding="{TemplateBinding Padding}" Margin="0,0,6,0">
+                                    <ContentPresenter ContentSource="Header" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#2563EB" />
+                                        <Setter Property="Foreground" Value="#FFFFFF" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </TabControl.Resources>
+
+            <!-- TAB 1: Text & OCR Bridge -->
+            <TabItem Header="Text &amp; OCR Bridge">
+                <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Active Text Buffer -->
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock Text="Active Clipboard / OCR Text Buffer" FontWeight="SemiBold" FontSize="14" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                                <TextBlock x:Name="CharCountText" Text="0 chars" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <TextBox x:Name="EditorTextBox"
+                                     Grid.Row="1"
+                                     Background="#0F172A"
+                                     Foreground="#F8FAFC"
+                                     CaretBrush="#F8FAFC"
+                                     BorderBrush="#334155"
+                                     BorderThickness="1"
+                                     FontFamily="Consolas"
+                                     FontSize="13"
+                                     AcceptsReturn="True"
+                                     AcceptsTab="True"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto"
+                                     Padding="10"
+                                     TextChanged="EditorTextBox_TextChanged" />
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Style="{StaticResource PrimaryButton}" Content="Type Buffer into Remote (2s)" Click="TypeEditorBuffer_Click" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Copy to Local Clipboard" Click="CopyBufferToClipboard_Click" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Pull Local Clipboard" Click="PullClipboard_Click" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Clear" Click="ClearBuffer_Click" />
+                            </StackPanel>
+
+                            <WrapPanel Grid.Row="3" Margin="0,10,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Typing Mode:" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <ComboBox x:Name="QuickTypingModeCombo" Width="150" SelectionChanged="QuickOptionChanged" Margin="0,0,14,0" />
+                                <TextBlock Text="Delay (ms):" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBox x:Name="QuickDelayBox" Width="50" Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#475569" Padding="4,2" Margin="0,0,14,0" LostFocus="QuickDelayBox_LostFocus" />
+                                <CheckBox x:Name="QuickNormalizeCheck" Content="Normalize CRLF" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="0,0,12,0" Checked="QuickOptionChanged" Unchecked="QuickOptionChanged" />
+                                <CheckBox x:Name="QuickTrimNewlineCheck" Content="Trim trailing newline" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="0,0,12,0" Checked="QuickOptionChanged" Unchecked="QuickOptionChanged" />
+                                <CheckBox x:Name="QuickCleanOcrCheck" Content="Join OCR wrapped lines" Foreground="#CBD5E1" VerticalAlignment="Center" Checked="QuickOptionChanged" Unchecked="QuickOptionChanged" />
+                            </WrapPanel>
+                        </Grid>
+
+                        <!-- Right: Recent History -->
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock Text="Recent History" FontWeight="SemiBold" FontSize="14" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Clear" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="ClearHistory_Click" />
+                            </DockPanel>
+
+                            <ListBox x:Name="HistoryListBox"
+                                     Grid.Row="1"
+                                     Background="#0F172A"
+                                     Foreground="#E2E8F0"
+                                     BorderBrush="#334155"
+                                     SelectionChanged="HistoryListBox_SelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="2,4">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding TimeLabel}" FontSize="11" Foreground="#60A5FA" Margin="0,0,6,0" />
+                                                <TextBlock Text="{Binding Source}" FontSize="11" Foreground="#94A3B8" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Summary}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Grid.Row="2" Text="Click any item to load into buffer. Press Ctrl+Alt+V inside Chrome to paste, or Ctrl+Alt+C to OCR any region."
+                                       TextWrapping="Wrap" FontSize="11" Foreground="#94A3B8" Margin="0,8,0,0" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- TAB 2: File Transfer -->
+            <TabItem Header="File Transfer">
+                <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Keystroke File Sender -->
+                        <Border Grid.Column="0" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12" AllowDrop="True" Drop="FileDropBorder_Drop" DragOver="FileDropBorder_DragOver">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0">
+                                    <TextBlock Text="Method A: Type File into Remote Terminal (Zero Network)" FontWeight="Bold" FontSize="14" Foreground="#93C5FD" />
+                                    <TextBlock Text="Works on locked-down remote PCs with no network route. Open PowerShell or Bash on the remote PC, select a file here (or Ctrl+C a file in Explorer), then type the self-extracting command."
+                                               TextWrapping="Wrap" FontSize="12" Foreground="#94A3B8" Margin="0,4,0,10" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBox x:Name="SelectedFilePathBox" Width="250" IsReadOnly="True" Background="#1E293B" Foreground="#E2E8F0" BorderBrush="#475569" Padding="6,5" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Browse File..." Click="BrowseFileButton_Click" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="Remote Shell:" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox x:Name="FileShellCombo" Width="150" SelectionChanged="FileShellCombo_SelectionChanged" />
+                                    <TextBlock x:Name="FileEncodeInfoText" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                </StackPanel>
+
+                                <TextBox x:Name="EncodedCommandBox"
+                                         Grid.Row="3"
+                                         IsReadOnly="True"
+                                         Background="#1E293B"
+                                         Foreground="#CBD5E1"
+                                         BorderBrush="#334155"
+                                         FontFamily="Consolas"
+                                         FontSize="11"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         Padding="8" />
+
+                                <StackPanel Grid.Row="4" Margin="0,10,0,0">
+                                    <TextBlock x:Name="FileWarningText" Foreground="#FBBF24" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource PrimaryButton}" Content="Type Command in Remote Terminal (2s)" Click="TypeFileCommandButton_Click" Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource SecondaryButton}" Content="Copy Command" Click="CopyFileCommandButton_Click" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Right: Optional Local Web Dropzone -->
+                        <Border Grid.Column="2" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0">
+                                    <TextBlock Text="Method B: Local Web Dropzone (Any File Size)" FontWeight="Bold" FontSize="14" Foreground="#93C5FD" />
+                                    <TextBlock Text="If the remote PC's browser can reach your local PC IP or a tunnel, start this PIN-protected page to upload/download large files and sync text both ways."
+                                               TextWrapping="Wrap" FontSize="12" Foreground="#94A3B8" Margin="0,4,0,10" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="ToggleDropzoneButton" Style="{StaticResource PrimaryButton}" Content="Start Dropzone" Click="ToggleDropzoneButton_Click" Margin="0,0,8,0" />
+                                    <TextBlock Text="Port:" Foreground="#94A3B8" VerticalAlignment="Center" Margin="4,0,6,0" />
+                                    <TextBox x:Name="DropzonePortBox" Width="64" Background="#1E293B" Foreground="#F8FAFC" BorderBrush="#475569" Padding="6,4" Margin="0,0,8,0" />
+                                    <TextBlock x:Name="DropzonePinText" Text="" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <TextBox x:Name="DropzoneUrlsBox"
+                                         Grid.Row="2"
+                                         Height="62"
+                                         IsReadOnly="True"
+                                         Background="#1E293B"
+                                         Foreground="#93C5FD"
+                                         BorderBrush="#334155"
+                                         FontFamily="Consolas"
+                                         FontSize="11"
+                                         VerticalScrollBarVisibility="Auto"
+                                         Padding="6"
+                                         Margin="0,0,0,8" />
+
+                                <ListBox x:Name="DropzoneFilesList"
+                                         Grid.Row="3"
+                                         Background="#1E293B"
+                                         Foreground="#E2E8F0"
+                                         BorderBrush="#334155" />
+
+                                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Share File..." Click="AddDropzoneFile_Click" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Push Text" Click="PushDropzoneText_Click" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Open Folder" Click="OpenDropzoneFolder_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- TAB 3: Hotkeys & Settings -->
+            <TabItem Header="Hotkeys &amp; Settings">
+                <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Global Hotkeys" FontSize="15" FontWeight="Bold" Foreground="#93C5FD" Margin="0,0,0,10" />
+
+                            <TextBlock Text="Paste Local Clipboard → Remote Window (Auto-Type):" FontSize="12" Foreground="#CBD5E1" />
+                            <TextBox x:Name="PasteHotkeyBox" Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#475569" Padding="8,6" Margin="0,4,0,10" />
+
+                            <TextBlock Text="Screen Snip OCR (Remote Screen → Local Clipboard):" FontSize="12" Foreground="#CBD5E1" />
+                            <TextBox x:Name="OcrHotkeyBox" Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#475569" Padding="8,6" Margin="0,4,0,10" />
+
+                            <TextBlock Text="Abort Active Typing (Esc also always aborts):" FontSize="12" Foreground="#CBD5E1" />
+                            <TextBox x:Name="AbortHotkeyBox" Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#475569" Padding="8,6" Margin="0,4,0,16" />
+
+                            <TextBlock Text="OCR &amp; Behavior" FontSize="15" FontWeight="Bold" Foreground="#93C5FD" Margin="0,0,0,10" />
+
+                            <TextBlock Text="Windows OCR Language:" FontSize="12" Foreground="#CBD5E1" />
+                            <ComboBox x:Name="OcrLanguageCombo" Margin="0,4,0,10" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Newline Delay (ms):" FontSize="12" Foreground="#CBD5E1" />
+                                    <TextBox x:Name="NewlineDelayBox" Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#475569" Padding="8,6" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Max Auto-Type Chars:" FontSize="12" Foreground="#CBD5E1" />
+                                    <TextBox x:Name="MaxCharsBox" Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#475569" Padding="8,6" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox x:Name="MinimizeToTrayCheck" Content="Minimize to System Tray when closing window" Foreground="#CBD5E1" Margin="0,4,0,16" />
+
+                            <Button Style="{StaticResource PrimaryButton}" Content="Save &amp; Apply Settings" HorizontalAlignment="Left" Click="SaveSettingsButton_Click" />
+                        </StackPanel>
+
+                        <Border Grid.Column="2" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Quick Guide for Browser Remote Desktops" FontSize="15" FontWeight="Bold" Foreground="#93C5FD" Margin="0,0,0,10" />
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#CBD5E1" LineHeight="20">
+                                    <Run FontWeight="Bold" Text="1. Local PC → Remote PC (Text):" /><LineBreak />
+                                    Copy text normally (Ctrl+C), click inside your remote browser tab (editor, form, terminal), and press <Run FontWeight="Bold" Foreground="#60A5FA" Text="Ctrl+Alt+V" />. ClipBridge releases Ctrl/Alt and types your clipboard directly into the remote desktop.<LineBreak /><LineBreak />
+                                    <Run FontWeight="Bold" Text="2. Remote PC → Local PC (Text):" /><LineBreak />
+                                    Press <Run FontWeight="Bold" Foreground="#60A5FA" Text="Ctrl+Alt+C" />, drag a box over any text inside the remote browser window, and release. Windows built-in offline OCR copies the text straight to your Local PC clipboard.<LineBreak /><LineBreak />
+                                    <Run FontWeight="Bold" Text="3. Typing Mode tips:" /><LineBreak />
+                                    • <Run FontWeight="Bold" Text="SmartHybrid" /> works for almost all portals (Chrome Remote Desktop, Guacamole, noVNC, Citrix, Horizon).<LineBreak />
+                                    • If characters are dropped or doubled, raise Delay to 15–25 ms.<LineBreak />
+                                    • If your Local PC keyboard layout is non-English while typing English commands, switch to <Run FontWeight="Bold" Text="UnicodeOnly" /> or switch Windows input to EN-US.<LineBreak /><LineBreak />
+                                    <Run FontWeight="Bold" Text="4. Emergency Stop:" /><LineBreak />
+                                    Press <Run FontWeight="Bold" Text="Esc" /> or <Run FontWeight="Bold" Text="Ctrl+Alt+X" /> anytime to cancel typing immediately.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer Status Bar -->
+        <Border Grid.Row="2" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,10,0,0">
+            <DockPanel>
+                <TextBlock x:Name="StatusFooterText" Text="ClipBridge initialized." FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                <TextBlock x:Name="HotkeySummaryText" Text="" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
